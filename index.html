@@ -1,4 +1,4 @@
-﻿﻿﻿<!DOCTYPE html>
+﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿<!DOCTYPE html>
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
@@ -10,12 +10,21 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
     <!-- Vue 3 -->
     <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <!-- Vue I18n -->
+    <script src="https://unpkg.com/vue-i18n@9/dist/vue-i18n.global.js"></script>
     <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Pretendard:wght@300;400;500;600;700;800&display=swap');
         body {
             font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, 'Helvetica Neue', 'Segoe UI', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+        }
+        .lang-ko {
+            word-break: keep-all;
+            overflow-wrap: break-word;
+        }
+        .break-keep {
+            word-break: keep-all;
         }
         /* Custom Scrollbar for tables */
         ::-webkit-scrollbar {
@@ -35,32 +44,43 @@
         }
     </style>
 </head>
-<body class="bg-slate-50 text-slate-800 antialiased min-h-screen">
-    <div id="app" class="pb-16">
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen m-0 p-0">
+    <div id="app" class="pb-16" :class="{'lang-ko': locale === 'ko'}">
         <!-- Top Navigation Header -->
-        <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-50 shadow-md">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+        <header class="bg-slate-900 text-white border-b border-slate-800 sm:sticky sm:top-0 z-50 shadow-md">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-[4rem] py-2 flex items-center justify-between">
                 <div class="flex items-center space-x-3">
                     <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-500 to-emerald-400 flex items-center justify-center text-white font-bold text-2xl shadow-lg shadow-indigo-500/30">
                         <i class="fa-solid fa-chart-line"></i>
                     </div>
                     <div>
-                        <h1 class="text-2xl font-bold leading-tight">S&P 500 적립식 투자 시뮬레이터</h1>
-                        <p class="text-base text-slate-400">장기 복리 성장 및 은퇴 자산 시뮬레이션</p>
+                        <h1 class="text-lg sm:text-2xl font-bold leading-tight">{{ $t('header.title') }}</h1>
+                        <p class="text-xs sm:text-base text-slate-400">{{ $t('header.subtitle') }}</p>
                     </div>
                 </div>
                 <div class="flex items-center space-x-2 sm:space-x-3">
-                    <button @click="showMethodology = true" class="px-2.5 sm:px-3 py-1.5 text-base font-medium text-indigo-400 hover:text-indigo-300 bg-indigo-950/40 hover:bg-indigo-900/40 border border-indigo-800/50 rounded-lg transition flex items-center space-x-1.5">
+                    <!-- Language Switcher -->
+                    <div class="relative mr-1">
+                        <select @change="changeLanguage($event.target.value)" class="appearance-none pl-2 sm:pl-3 pr-7 sm:pr-8 py-1.5 text-xs sm:text-sm font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-lg border border-slate-700 transition focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="ko" :selected="locale === 'ko'">한국어</option>
+                            <option value="zh-TW" :selected="locale === 'zh-TW'">繁體中文</option>
+                        </select>
+                        <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-slate-400">
+                            <i class="fa-solid fa-chevron-down text-[10px]"></i>
+                        </div>
+                    </div>
+
+                    <button @click="showMethodology = true" class="px-2.5 sm:px-3 py-1.5 text-sm sm:text-base font-medium text-indigo-400 hover:text-indigo-300 bg-indigo-950/40 hover:bg-indigo-900/40 border border-indigo-800/50 rounded-lg transition flex items-center space-x-1.5">
                         <i class="fa-solid fa-circle-question"></i>
-                        <span class="hidden sm:inline">계산 근거</span>
+                        <span class="hidden sm:inline">{{ $t('header.methodology') }}</span>
                     </button>
-                    <button @click="resetToDefaults" class="px-2.5 sm:px-3 py-1.5 text-base font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-lg border border-slate-700 transition flex items-center space-x-1.5">
+                    <button @click="resetToDefaults" class="px-2.5 sm:px-3 py-1.5 text-sm sm:text-base font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-lg border border-slate-700 transition flex items-center space-x-1.5">
                         <i class="fa-solid fa-rotate-left"></i>
-                        <span class="hidden sm:inline">입력값 초기화</span>
+                        <span class="hidden sm:inline">{{ $t('header.reset') }}</span>
                     </button>
-                    <a href="javascript:void(0)" @click="exportCSV" class="px-2.5 sm:px-3.5 py-1.5 text-base font-semibold text-emerald-400 hover:text-emerald-300 bg-emerald-950/60 hover:bg-emerald-900/60 border border-emerald-800/80 rounded-lg transition flex items-center space-x-1.5">
+                    <a href="javascript:void(0)" @click="exportCSV" class="px-2.5 sm:px-3.5 py-1.5 text-sm sm:text-base font-semibold text-emerald-400 hover:text-emerald-300 bg-emerald-950/60 hover:bg-emerald-900/60 border border-emerald-800/80 rounded-lg transition flex items-center space-x-1.5">
                         <i class="fa-solid fa-file-csv"></i>
-                        <span class="hidden sm:inline">CSV 다운로드</span>
+                        <span class="hidden sm:inline">{{ $t('header.download_csv') }}</span>
                     </a>
                 </div>
             </div>
@@ -73,55 +93,55 @@
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <!-- 1. Basic Information Card -->
                 <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
-                    <h2 class="text-xl font-bold text-slate-900 flex items-center mb-4">
+                    <h2 class="text-lg sm:text-xl font-bold text-slate-900 flex items-center mb-4">
                         <i class="fa-solid fa-user-gear text-indigo-600 mr-2"></i>
-                        기본 정보 설정
+                        {{ $t('config.title') }}
                     </h2>
                     
-                    <div class="space-y-4 text-base">
+                    <div class="space-y-4 text-sm sm:text-base">
                         <!-- 생년월일 & 투자 시작 연월 -->
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
-                                <label class="block text-base font-semibold text-slate-600 mb-1">생년월일 (YYYY-MM)</label>
-                                <input type="month" v-model="config.birthYearMonth" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 font-medium text-slate-800">
+                                <label class="block text-sm sm:text-base font-semibold text-slate-600 mb-1">{{ $t('config.birth') }} (YYYY-MM)</label>
+                                <input type="month" v-model="config.birthYearMonth" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 font-medium text-slate-800 text-sm sm:text-base">
                             </div>
                             <div>
-                                <label class="block text-base font-semibold text-slate-600 mb-1">투자 시작 연월 (YYYY-MM)</label>
-                                <input type="month" v-model="config.startYearMonth" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 font-medium text-slate-800">
+                                <label class="block text-sm sm:text-base font-semibold text-slate-600 mb-1">{{ $t('config.start') }} (YYYY-MM)</label>
+                                <input type="month" v-model="config.startYearMonth" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 font-medium text-slate-800 text-sm sm:text-base">
                             </div>
                         </div>
 
                         <!-- 초기 투자금 -->
                         <div>
                             <div class="flex justify-between items-center mb-1">
-                                <label class="text-base font-semibold text-slate-600">초기 투자금 (만원)</label>
-                                <span class="text-base font-bold text-indigo-600">{{ formatKoreanWon(config.initialInvestment) }}</span>
+                                <label class="text-sm sm:text-base font-semibold text-slate-600">{{ $t('config.initial_investment') }} ({{ $t('common.unit_label') }})</label>
+                                <span class="text-sm sm:text-base font-bold text-indigo-600">{{ formatCurrencyWithUnits(config.initialInvestment) }}</span>
                             </div>
                             <div class="relative">
-                                <input type="number" step="1" min="0" v-model.number="initialInvestmentMan" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 font-medium text-slate-800 pr-12">
-                                <span class="absolute right-3 top-2.5 text-base text-slate-400">만원</span>
+                                <input type="number" step="1" :min="minInitialInvestment" v-model.number="initialInvestmentMan" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 font-medium text-slate-800 pr-12 text-sm sm:text-base">
+                                <span class="absolute right-3 top-2.5 text-sm sm:text-base text-slate-400">{{ $t('common.unit_label') }}</span>
                             </div>
                         </div>
 
                         <!-- 기본 월 적립금 -->
                         <div>
                             <div class="flex justify-between items-center mb-1">
-                                <label class="text-base font-semibold text-slate-600">기본 월 적립금 (만원)</label>
-                                <span class="text-base font-bold text-indigo-600">{{ formatKoreanWon(config.baseMonthlyDeposit) }}</span>
+                                <label class="text-sm sm:text-base font-semibold text-slate-600">{{ $t('config.monthly_deposit') }} ({{ $t('common.unit_label') }})</label>
+                                <span class="text-sm sm:text-base font-bold text-indigo-600">{{ formatCurrencyWithUnits(config.baseMonthlyDeposit) }}</span>
                             </div>
                             <div class="relative">
-                                <input type="number" step="1" min="0" v-model.number="baseMonthlyDepositMan" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 font-medium text-slate-800 pr-12">
-                                <span class="absolute right-3 top-2.5 text-base text-slate-400">만원</span>
+                                <input type="number" step="1" :min="0" v-model.number="baseMonthlyDepositMan" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 font-medium text-slate-800 pr-12 text-sm sm:text-base">
+                                <span class="absolute right-3 top-2.5 text-sm sm:text-base text-slate-400">{{ $t('common.unit_label') }}</span>
                             </div>
                         </div>
 
                         <!-- 은퇴 예상 나이 설정 -->
                         <div>
                             <div class="flex justify-between items-center mb-1.5">
-                                <label class="text-base font-semibold text-slate-600">은퇴/목표 나이 (세)</label>
+                                <label class="text-sm sm:text-base font-semibold text-slate-600">{{ $t('config.target_age') }} ({{ $t('common.age') }})</label>
                                 <div class="flex items-center space-x-1">
-                                    <input type="number" min="30" max="99" v-model.number="config.targetAge" class="w-12 px-1.5 py-0.5 bg-white border border-slate-300 rounded-lg text-base font-bold text-emerald-600 text-center focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500">
-                                    <span class="text-xs text-slate-400 font-medium">세</span>
+                                    <input type="number" min="30" max="99" v-model.number="config.targetAge" class="w-10 sm:w-12 px-1 sm:px-1.5 py-0.5 bg-white border border-slate-300 rounded-lg text-sm sm:text-base font-bold text-emerald-600 text-center focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500">
+                                    <span class="text-[10px] sm:text-xs text-slate-400 font-medium">{{ $t('common.age') }}</span>
                                 </div>
                             </div>
                             <input type="range" min="30" max="99" v-model.number="config.targetAge" class="w-full accent-emerald-500 cursor-pointer">
@@ -138,48 +158,53 @@
                     <div class="relative z-10">
                         <div class="flex justify-between items-start mb-3">
                             <div>
-                                <span class="inline-block px-2.5 py-0.5 text-xs font-bold bg-indigo-500/30 text-indigo-200 rounded-full border border-indigo-400/30">은퇴 시점 지표</span>
-                                <h3 class="text-xl sm:text-2xl font-bold mt-1">{{ targetAgeMetrics ? targetAgeMetrics.age : config.targetAge }}세 ({{ targetAgeMetrics ? targetAgeMetrics.year : '' }}년)</h3>
+                                <span class="inline-block px-2 py-0.5 text-[10px] sm:text-xs font-bold bg-indigo-500/30 text-indigo-200 rounded-full border border-indigo-400/30">{{ $t('metrics.title') }}</span>
+                                <h3 class="text-lg sm:text-2xl font-bold mt-1">{{ targetAgeMetrics ? targetAgeMetrics.age : config.targetAge }}{{ $t('common.age') }} ({{ targetAgeMetrics ? targetAgeMetrics.year : '' }}{{ $t('common.year') }})</h3>
                             </div>
                             <i class="fa-solid fa-piggy-bank text-indigo-300 text-2xl sm:text-3xl"></i>
                         </div>
 
                         <div v-if="targetAgeMetrics" class="space-y-2 sm:space-y-2.5 pt-2 border-t border-indigo-700/50">
-                            <div class="grid grid-cols-[1fr_auto] gap-x-4 text-xs sm:text-base">
-                                <span class="text-indigo-200 text-left">총 납입원금</span>
-                                <span class="font-medium text-slate-300 text-right">{{ formatKoreanWon(targetAgeMetrics.principal) }}</span>
+                            <div class="grid grid-cols-[1fr_auto] gap-x-2 sm:gap-x-4 text-[11px] sm:text-base">
+                                <span class="text-indigo-200 text-left truncate">{{ $t('metrics.principal') }}</span>
+                                <span class="font-medium text-slate-300 text-right whitespace-nowrap">{{ formatCurrencyWithUnits(targetAgeMetrics.principal) }}</span>
                             </div>
-                            <div class="grid grid-cols-[1fr_auto] gap-x-4 text-xs sm:text-base">
-                                <span class="text-indigo-200 text-left">세전 평가금액</span>
-                                <span class="font-semibold text-slate-200 text-right">{{ formatWon(targetAgeMetrics.preTaxAsset) }}</span>
+                            <div class="grid grid-cols-[1fr_auto] gap-x-2 sm:gap-x-4 text-[11px] sm:text-base">
+                                <span class="text-indigo-200 text-left truncate">{{ $t('metrics.pretax_asset') }}</span>
+                                <span class="font-semibold text-slate-200 text-right whitespace-nowrap">{{ formatWon(targetAgeMetrics.preTaxAsset) }}</span>
                             </div>
-                            <div class="grid grid-cols-[1fr_auto] gap-x-4 text-base items-center pt-1">
-                                <span class="font-bold text-white text-left">최종 세후 실수령액</span>
-                                <span class="font-black text-lg sm:text-xl text-emerald-400 text-right">{{ formatKoreanWon(targetAgeMetrics.netReceipt) }}</span>
+                            <div class="grid grid-cols-[1fr_auto] gap-x-2 sm:gap-x-4 text-sm sm:text-base items-center pt-1">
+                                <span class="font-bold text-white text-left truncate">{{ $t('metrics.net_receipt') }}</span>
+                                <span class="font-black text-base sm:text-xl text-emerald-400 text-right whitespace-nowrap">{{ formatCurrencyWithUnits(targetAgeMetrics.netReceipt) }}</span>
                             </div>
-                            <div class="bg-indigo-950/70 rounded-xl p-2 border border-indigo-800/60 mt-1 text-xs text-indigo-200 space-y-1">
-                                <div class="grid grid-cols-[1fr_auto] gap-x-4 items-center">
-                                    <span class="flex items-center text-left">
+                            <div class="bg-indigo-950/70 rounded-xl p-2 border border-indigo-800/60 mt-1 text-[10px] sm:text-xs text-indigo-200 space-y-1">
+                                <div class="grid grid-cols-[1fr_auto] gap-x-2 sm:gap-x-4 items-center">
+                                    <span class="flex items-center text-left truncate">
                                         <i class="fa-solid fa-bowl-rice mr-1 text-amber-400"></i>
-                                        은퇴 시 예상 국밥 가격
+                                        {{ $t('metrics.gukbap_price') }}
                                     </span>
-                                    <span class="font-bold text-white text-base text-right">
-                                        1그릇 당 {{ formatWon(targetAgeMetrics.expectedGukbapPrice) }}
+                                    <span class="font-bold text-white text-sm sm:text-base text-right whitespace-nowrap">
+                                        <template v-if="locale === 'zh-TW'">
+                                            {{ $t('common.per') }}{{ $t('common.gukbap_unit') }} {{ formatWon(targetAgeMetrics.expectedGukbapPrice) }}
+                                        </template>
+                                        <template v-else>
+                                            1{{ $t('common.gukbap_unit') }} {{ $t('common.per') }} {{ formatWon(targetAgeMetrics.expectedGukbapPrice) }}
+                                        </template>
                                     </span>
                                 </div>
-                                <div class="grid grid-cols-[1fr_auto] gap-x-4 items-center pt-0.5 border-t border-indigo-800/40">
-                                    <span class="opacity-80 text-left">현재 물가 기준 실질 가치</span>
-                                    <span class="font-black text-amber-300 text-right">
-                                        약 {{ formatKoreanWon(targetAgeMetrics.presentValue) }}
+                                <div class="grid grid-cols-[1fr_auto] gap-x-2 sm:gap-x-4 items-center pt-0.5 border-t border-indigo-800/40">
+                                    <span class="opacity-80 text-left truncate">{{ $t('metrics.real_value') }}</span>
+                                    <span class="font-black text-amber-300 text-right text-xs sm:text-base whitespace-nowrap">
+                                        {{ $t('common.approx') }} {{ formatCurrencyWithUnits(targetAgeMetrics.presentValue) }}
                                     </span>
                                 </div>
                             </div>
-                            <div class="bg-indigo-950/70 rounded-xl p-2 sm:p-2.5 grid grid-cols-[1fr_auto] gap-x-4 items-center text-xs sm:text-base border border-indigo-800/60 mt-1">
-                                <span class="text-indigo-300 flex items-center text-left">
+                            <div class="bg-indigo-950/70 rounded-xl p-2 sm:p-2.5 grid grid-cols-[1fr_auto] gap-x-2 sm:gap-x-4 items-center text-[10px] sm:text-base border border-indigo-800/60 mt-1">
+                                <span class="text-indigo-300 flex items-center text-left truncate">
                                     <i class="fa-solid fa-coins mr-1 sm:mr-1.5 text-amber-400"></i>
-                                    현재 자산 기준 연간 예상 세후 배당금
+                                    {{ $t('metrics.annual_dividend') }}
                                 </span>
-                                <span class="font-bold text-amber-300 text-right">{{ formatKoreanWon(targetAgeMetrics.annualDividendPostTax) }} /연</span>
+                                <span class="font-bold text-amber-300 text-right text-xs sm:text-base whitespace-nowrap">{{ formatCurrencyWithUnits(targetAgeMetrics.annualDividendPostTax) }} {{ $t('metrics.per_year') }}</span>
                             </div>
                         </div>
                     </div>
@@ -191,37 +216,37 @@
                 <!-- Left: Savings Change Timeline (4 Columns) -->
                 <div class="lg:col-span-4">
                     <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 h-full flex flex-col">
-                        <div class="flex items-center justify-between mb-3">
-                            <h2 class="text-xl font-bold text-slate-900 flex items-center">
-                                <i class="fa-solid fa-timeline text-indigo-600 mr-2"></i>
-                                적립금 변경 타임라인
+                        <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+                            <h2 class="text-lg sm:text-xl font-bold text-slate-900 flex items-center min-w-0">
+                                <i class="fa-solid fa-timeline text-indigo-600 mr-2 flex-shrink-0"></i>
+                                <span class="sm:whitespace-normal break-keep">{{ $t('timeline.title') }}</span>
                             </h2>
-                            <button @click="addTimelineRule" class="px-2.5 py-1 text-base font-bold text-indigo-600 hover:text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition flex items-center space-x-1">
+                            <button @click="addTimelineRule" class="px-2 py-1 text-sm sm:text-base font-bold text-indigo-600 hover:text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition flex items-center space-x-1 whitespace-nowrap flex-shrink-0">
                                 <i class="fa-solid fa-plus text-xs"></i>
-                                <span>시점별 규칙 추가</span>
+                                <span>{{ $t('timeline.add_rule') }}</span>
                             </button>
                         </div>
-                        <p class="text-base text-slate-500 mb-4">특정 시점(연월)부터 적용할 월 적립금을 변경할 수 있습니다.</p>
+                        <p class="text-sm sm:text-base text-slate-500 mb-4">{{ $t('timeline.desc') }}</p>
 
                         <div v-if="config.timeline.length === 0" class="flex-1 flex flex-col justify-center items-center py-6 bg-slate-50 border border-dashed border-slate-200 rounded-xl">
-                            <p class="text-base text-slate-400 text-center">등록된 적립금 변경 규칙이 없습니다.<br>기본 월 적립금이 계속 유지됩니다.</p>
+                            <p class="text-sm sm:text-base text-slate-400 text-center" v-html="$t('timeline.empty')"></p>
                         </div>
 
                         <div v-else class="flex-1 space-y-3 overflow-y-auto pr-1">
-                            <div v-for="(rule, index) in sortedTimeline" :key="rule.id" class="flex flex-col gap-3 bg-slate-50 border border-slate-200 p-3 rounded-xl text-base relative">
+                            <div v-for="(rule, index) in sortedTimeline" :key="rule.id" class="flex flex-col gap-3 bg-slate-50 border border-slate-200 p-3 rounded-xl text-sm sm:text-base relative">
                                 <div class="w-full">
-                                    <span class="text-slate-500 text-sm block">적용 시작 연월</span>
-                                    <input type="month" v-model="rule.date" class="w-full mt-0.5 px-2 py-1.5 bg-white border border-slate-300 rounded-lg font-semibold text-slate-800">
+                                    <span class="text-slate-500 text-[10px] sm:text-sm block">{{ $t('timeline.start_date') }}</span>
+                                    <input type="month" v-model="rule.date" class="w-full mt-0.5 px-2 py-1.5 bg-white border border-slate-300 rounded-lg font-semibold text-slate-800 text-sm sm:text-base">
                                 </div>
                                 <div class="flex-1 min-w-0">
-                                    <div class="flex justify-between text-sm">
-                                        <span class="text-slate-500">변경 월 적립금 (만원)</span>
-                                        <span class="font-bold text-indigo-600 truncate">{{ formatKoreanWon(rule.amount) }}</span>
+                                    <div class="flex justify-between text-[10px] sm:text-sm">
+                                        <span class="text-slate-500">{{ $t('timeline.amount') }} ({{ $t('common.unit_label') }})</span>
+                                        <span class="font-bold text-indigo-600 truncate ml-2">{{ formatCurrencyWithUnits(rule.amount) }}</span>
                                     </div>
                                     <input type="number" step="1" min="0" 
-                                           :value="rule.amount / 10000" 
-                                           @input="rule.amount = ($event.target.value || 0) * 10000" 
-                                           class="w-full mt-0.5 px-2 py-1.5 bg-white border border-slate-300 rounded-lg font-semibold text-slate-800">
+                                           :value="rule.amount / investmentUnit" 
+                                           @input="rule.amount = (Number($event.target.value) || 0) * investmentUnit" 
+                                           class="w-full mt-0.5 px-2 py-1.5 bg-white border border-slate-300 rounded-lg font-semibold text-slate-800 text-sm sm:text-base">
                                 </div>
                                 <button @click="removeTimelineRule(rule.id)" class="absolute top-2 right-2 text-slate-400 hover:text-red-500 p-1 transition">
                                     <i class="fa-solid fa-trash-can"></i>
@@ -236,16 +261,16 @@
                     <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 h-full">
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
                             <div>
-                                <h2 class="text-xl font-bold text-slate-900 flex items-center">
+                                <h2 class="text-lg sm:text-xl font-bold text-slate-900 flex items-center">
                                     <i class="fa-solid fa-chart-area text-indigo-600 mr-2"></i>
-                                    자산 성장 추이 차트
+                                    {{ $t('chart.title') }}
                                 </h2>
-                                <p class="text-base text-slate-500">나이에 따른 총 납입 원금, 세전 자산가치 및 실수령액 변화</p>
+                                <p class="text-sm sm:text-base text-slate-500">{{ $t('chart.subtitle') }}</p>
                             </div>
-                            <div class="flex items-center space-x-2 text-xs sm:text-base">
-                                <span class="flex items-center"><span class="w-2 sm:w-2.5 h-2 sm:h-2.5 rounded-full bg-slate-400 mr-1"></span>원금</span>
-                                <span class="flex items-center"><span class="w-2 sm:w-2.5 h-2 sm:h-2.5 rounded-full bg-indigo-500 mr-1"></span>세전 평가액</span>
-                                <span class="flex items-center"><span class="w-2 sm:w-2.5 h-2 sm:h-2.5 rounded-full bg-emerald-500 mr-1"></span>세후 실수령액</span>
+                            <div class="flex items-center space-x-2 text-[10px] sm:text-base">
+                                <span class="flex items-center"><span class="w-2 sm:w-2.5 h-2 sm:h-2.5 rounded-full bg-slate-400 mr-1"></span>{{ $t('chart.legend_principal') }}</span>
+                                <span class="flex items-center"><span class="w-2 sm:w-2.5 h-2 sm:h-2.5 rounded-full bg-indigo-500 mr-1"></span>{{ $t('chart.legend_pretax') }}</span>
+                                <span class="flex items-center"><span class="w-2 sm:w-2.5 h-2 sm:h-2.5 rounded-full bg-emerald-500 mr-1"></span>{{ $t('chart.legend_net') }}</span>
                             </div>
                         </div>
                         
@@ -262,99 +287,98 @@
                 <!-- Table Header Controls -->
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-slate-100">
                     <div>
-                        <h2 class="text-xl font-bold text-slate-900 flex items-center">
+                        <h2 class="text-lg sm:text-xl font-bold text-slate-900 flex items-center">
                             <i class="fa-solid fa-table text-indigo-600 mr-2"></i>
-                            시뮬레이션 상세 데이터
+                            {{ $t('table.title') }}
                         </h2>
-                        <p class="text-base text-slate-500">시작 시점부터 99세까지의 상세 자산 흐름입니다.</p>
+                        <p class="text-sm sm:text-base text-slate-500">{{ $t('table.subtitle') }}</p>
                     </div>
 
                     <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full md:w-auto">
                         <!-- View Toggle Button (Summary vs Detail) -->
-                        <div class="bg-slate-100 p-1 rounded-xl flex items-center text-base font-semibold">
+                        <div class="bg-slate-100 p-1 rounded-xl flex items-center text-sm sm:text-base font-semibold">
                             <button @click="viewMode = 'yearly'" :class="viewMode === 'yearly' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-500 hover:text-slate-800'" class="flex-1 sm:flex-none px-3 py-1.5 rounded-lg transition">
-                                <i class="fa-solid fa-calendar-days mr-1"></i> 연도별 요약
+                                <i class="fa-solid fa-calendar-days mr-1"></i> {{ $t('table.yearly_summary') }}
                             </button>
                             <button @click="viewMode = 'monthly'" :class="viewMode === 'monthly' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-500 hover:text-slate-800'" class="flex-1 sm:flex-none px-3 py-1.5 rounded-lg transition">
-                                <i class="fa-solid fa-list-ul mr-1"></i> 월별 상세 전체
+                                <i class="fa-solid fa-list-ul mr-1"></i> {{ $t('table.monthly_detail') }}
                             </button>
                         </div>
 
                         <!-- Search Filter -->
                         <div class="relative flex-1 sm:flex-none">
-                            <input type="text" v-model="searchQuery" placeholder="연도 또는 나이 검색..." class="w-full sm:w-44 px-3 py-1.5 pl-8 bg-slate-50 border border-slate-300 rounded-xl text-base focus:ring-2 focus:ring-indigo-500 focus:bg-white">
-                            <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-2.5 text-slate-400 text-base"></i>
+                            <input type="text" v-model="searchQuery" :placeholder="$t('table.search_placeholder')" class="w-full sm:w-44 px-3 py-1.5 pl-8 bg-slate-50 border border-slate-300 rounded-xl text-sm sm:text-base focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+                            <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-2.5 text-slate-400 text-sm sm:text-base"></i>
                         </div>
                     </div>
                 </div>
 
                 <!-- Responsive Table View -->
                 <div class="overflow-x-auto max-h-[500px] overflow-y-auto rounded-xl border border-slate-200">
-                    <table class="w-full text-sm text-left text-slate-700">
-                        <thead class="text-xs text-slate-500 uppercase bg-slate-100 sticky top-0 z-20 border-b border-slate-200 font-bold">
+                    <table class="w-full text-[11px] sm:text-sm text-left text-slate-700">
+                        <thead class="text-[10px] sm:text-xs text-slate-500 uppercase bg-slate-100 sticky top-0 z-40 border-b border-slate-200 font-bold">
                             <tr>
-                                <th scope="col" class="px-3.5 py-3 text-center sticky left-0 z-30 bg-slate-100 border-r border-slate-200 w-[80px] min-w-[80px]">나이</th>
-                                <th scope="col" class="px-3.5 py-3 text-center sticky left-[80px] z-30 bg-slate-100 border-r border-slate-200 w-[100px] min-w-[100px]">연도 {{ viewMode === 'monthly' ? '/ 월' : '' }}</th>
-                                <th scope="col" class="px-3.5 py-3 text-right">월 적립금</th>
-                                <th scope="col" class="px-3.5 py-3 text-right">누적 원금</th>
-                                <th scope="col" class="px-3.5 py-3 text-right">세전 총 평가금액</th>
-                                <th scope="col" class="px-3.5 py-3 text-right whitespace-nowrap">자산 변동<br>(수익+배당)</th>
-                                <th scope="col" class="px-3.5 py-3 text-right whitespace-nowrap">지급 배당금<br>(세전/세후)</th>
-                                <th scope="col" class="px-3.5 py-3 text-right">예상 양도소득세</th>
-                                <th scope="col" class="px-3.5 py-3 text-right text-emerald-700 font-extrabold bg-emerald-50/50 whitespace-nowrap">최종 세후<br>실수령액</th>
-                                <th v-if="viewMode === 'yearly'" scope="col" class="px-3.5 py-3 text-right text-indigo-700 font-extrabold whitespace-nowrap">연간 수령<br>세후 배당금</th>
+                                <th scope="col" class="px-2 py-3 text-center sticky top-0 left-0 z-50 bg-slate-100 border-r border-slate-200 w-[50px] sm:w-[60px] min-w-[50px] sm:min-w-[60px]">{{ $t('table.age_col') }}</th>
+                                <th scope="col" class="px-3 py-3 text-center sticky top-0 left-[50px] sm:left-[60px] z-50 bg-slate-100 border-r border-slate-200 w-[80px] sm:w-[100px] min-w-[80px] sm:min-w-[100px]">{{ $t('table.year_month_col') }}</th>
+                                <th scope="col" class="px-3.5 py-3 text-right whitespace-nowrap border-r border-slate-200">{{ $t('table.monthly_deposit_col') }}</th>
+                                <th scope="col" class="px-3.5 py-3 text-right whitespace-nowrap border-r border-slate-200">{{ $t('table.principal_col') }}</th>
+                                <th scope="col" class="px-3.5 py-3 text-right whitespace-nowrap border-r border-slate-200">{{ $t('table.pretax_asset_col') }}</th>
+                                <th scope="col" class="px-3.5 py-3 text-right whitespace-nowrap border-r border-slate-200">{{ $t('table.change_col') }}</th>
+                                <th scope="col" class="px-3.5 py-3 text-right whitespace-nowrap border-r border-slate-200">{{ $t('table.dividend_col') }}</th>
+                                <th scope="col" class="px-3.5 py-3 text-right whitespace-nowrap border-r border-slate-200">{{ $t('table.tax_col') }}</th>
+                                <th scope="col" class="px-3.5 py-3 text-right text-emerald-700 font-extrabold bg-emerald-50/50 whitespace-nowrap border-r border-slate-200">{{ $t('table.net_receipt_col') }}</th>
+                                <th v-if="viewMode === 'yearly'" scope="col" class="px-3.5 py-3 text-right text-indigo-700 font-extrabold whitespace-nowrap border-r border-slate-200">{{ $t('table.yearly_dividend_col') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-200">
                             <tr v-for="row in filteredTableData" :key="row.id" 
-                                class="group transition"
+                                class="group transition text-[11px] sm:text-sm"
                                 :class="{
                                     'bg-indigo-50/60 font-semibold': row.age === config.targetAge && row.isTargetAgeHighlight,
                                     'hover:bg-slate-50': true
                                 }">
-                                <td class="px-3.5 py-2.5 text-center font-bold text-slate-800 sticky left-0 z-10 border-r border-slate-100 group-hover:bg-slate-50 transition-colors"
+                                <td class="px-2 py-2.5 text-center font-bold text-slate-800 sticky left-0 z-30 border-r border-slate-200 group-hover:bg-slate-50 transition-colors whitespace-nowrap"
                                     :class="row.age === config.targetAge && row.isTargetAgeHighlight ? 'bg-[#f1f4ff]' : 'bg-white'">
-                                    {{ row.age }}세
-                                    <span v-if="row.age === config.targetAge && row.isTargetAgeHighlight" class="ml-1 inline-block px-1.5 py-0.2 text-[11px] bg-indigo-600 text-white rounded">은퇴목표</span>
+                                    {{ row.age }}{{ $t('common.age') }}
+                                    <span v-if="row.age === config.targetAge && row.isTargetAgeHighlight" class="ml-1 inline-block px-1.5 py-0.2 text-[9px] sm:text-[11px] bg-indigo-600 text-white rounded">{{ $t('metrics.target_label') }}</span>
                                 </td>
-                                <td class="px-3.5 py-2.5 text-center font-medium text-slate-600 sticky left-[80px] z-10 border-r border-slate-100 group-hover:bg-slate-50 transition-colors"
+                                <td class="px-3.5 py-2.5 text-center font-medium text-slate-600 sticky left-[50px] sm:left-[60px] z-30 border-r border-slate-200 group-hover:bg-slate-50 transition-colors whitespace-nowrap"
                                     :class="row.age === config.targetAge && row.isTargetAgeHighlight ? 'bg-[#f1f4ff]' : 'bg-white'">
                                     {{ row.yearMonth }}
                                 </td>
-                                <td class="px-3.5 py-2.5 text-right font-medium text-slate-700">
-                                    {{ formatKoreanWon(row.monthlyDeposit) }}
+                                <td class="px-3.5 py-2.5 text-right font-medium text-slate-700 whitespace-nowrap border-r border-slate-200">
+                                    {{ formatCurrencyWithUnits(row.monthlyDeposit) }}
                                 </td>
-                                <td class="px-3.5 py-2.5 text-right font-medium text-slate-600">
-                                    {{ formatKoreanWon(row.principal) }}
+                                <td class="px-3.5 py-2.5 text-right font-medium text-slate-600 whitespace-nowrap border-r border-slate-200">
+                                    {{ formatCurrencyWithUnits(row.principal) }}
                                 </td>
-                                <td class="px-3.5 py-2.5 text-right font-semibold text-slate-900">
+                                <td class="px-3.5 py-2.5 text-right font-semibold text-slate-900 whitespace-nowrap border-r border-slate-200">
                                     {{ formatWon(row.preTaxAsset) }}
                                 </td>
-                                <td class="px-3.5 py-2.5 text-right font-bold" :class="row.monthlyChange >= 0 ? 'text-indigo-600' : 'text-red-500'">
+                                <td class="px-3.5 py-2.5 text-right font-bold whitespace-nowrap border-r border-slate-200" :class="row.monthlyChange >= 0 ? 'text-indigo-600' : 'text-red-500'">
                                     {{ row.monthlyChange >= 0 ? '+' : '' }}{{ formatWon(row.monthlyChange) }}
                                 </td>
-                                <td class="px-3.5 py-2.5 text-right font-medium">
+                                <td class="px-3.5 py-2.5 text-right font-medium whitespace-nowrap border-r border-slate-200">
                                     <template v-if="row.annualDivPreTax > 0">
-                                        <span class="text-slate-800">{{ formatWon(row.annualDivPreTax) }}</span>
-                                        <span class="text-slate-400 text-xs block">세후 {{ formatWon(row.annualDivPostTax) }}</span>
+                                        <span class="text-slate-800 block">{{ formatWon(row.annualDivPreTax) }}</span>
                                     </template>
                                     <template v-else>
                                         <span class="text-slate-300">-</span>
                                     </template>
                                 </td>
-                                <td class="px-3.5 py-2.5 text-right font-medium text-red-600">
+                                <td class="px-3.5 py-2.5 text-right font-medium text-red-600 whitespace-nowrap border-r border-slate-200">
                                     {{ formatWon(row.capitalGainsTax) }}
                                 </td>
-                                <td class="px-3.5 py-2.5 text-right font-bold text-emerald-600 bg-emerald-50/30">
-                                    {{ formatKoreanWon(row.netReceipt) }}
+                                <td class="px-3.5 py-2.5 text-right font-bold text-emerald-600 bg-emerald-50/30 whitespace-nowrap border-r border-slate-200">
+                                    {{ formatCurrencyWithUnits(row.netReceipt) }}
                                 </td>
-                                <td v-if="viewMode === 'yearly'" class="px-3.5 py-2.5 text-right font-bold text-indigo-600">
+                                <td v-if="viewMode === 'yearly'" class="px-3.5 py-2.5 text-right font-bold text-indigo-600 whitespace-nowrap border-r border-slate-200">
                                     {{ formatWon(row.annualDividendPostTax) }}
                                 </td>
                             </tr>
                             <tr v-if="filteredTableData.length === 0">
                                 <td colspan="9" class="py-8 text-center text-slate-400 text-sm">
-                                    검색 조건에 일치하는 데이터가 없습니다.
+                                    {{ $t('table.no_data') }}
                                 </td>
                             </tr>
                         </tbody>
@@ -367,17 +391,18 @@
 
         <!-- Footer -->
         <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 text-center text-base text-slate-400">
-            <p>본 시뮬레이터는 과거 수치 및 단순 복리 연산 모델에 기초한 참고용 자료입니다. 실제 투자 수익 및 세금은 시장 상황, 정책 변화에 따라 다를 수 있습니다.</p>
+            <p v-if="locale === 'ko'">본 시뮬레이터는 과거 수치 및 단순 복리 연산 모델에 기초한 참고용 자료입니다. 실제 투자 수익 및 세금은 시장 상황, 정책 변화에 따라 다를 수 있습니다.</p>
+            <p v-else-if="locale === 'zh-TW'">本模擬器是基於過去數值及單純複利運算模型的參考資料。實際投資收益及稅金可能因市場狀況、政策變化而有所不同。</p>
         </footer>
 
         <!-- Methodology Modal -->
         <div v-if="showMethodology" class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
             <div class="bg-white rounded-3xl shadow-2xl w-full max-w-4xl max-h-[85vh] overflow-hidden flex flex-col border border-slate-200">
                 <!-- Modal Header -->
-                <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
-                    <h2 class="text-2xl font-bold text-slate-900 flex items-center">
-                        <i class="fa-solid fa-calculator text-indigo-600 mr-2.5"></i>
-                        시뮬레이션 상세 계산 근거 및 파라미터
+                <div class="px-5 py-3 sm:px-6 sm:py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+                    <h2 class="text-lg sm:text-2xl font-bold text-slate-900 flex items-center">
+                        <i class="fa-solid fa-calculator text-indigo-600 mr-2 sm:mr-2.5"></i>
+                        {{ $t('methodology.title') }}
                     </h2>
                     <button @click="showMethodology = false" class="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:bg-slate-200 hover:text-slate-600 transition">
                         <i class="fa-solid fa-xmark"></i>
@@ -385,51 +410,51 @@
                 </div>
                 
                 <!-- Modal Body -->
-                <div class="p-6 overflow-y-auto space-y-8 text-lg leading-relaxed text-slate-600">
+                <div class="p-5 sm:p-6 overflow-y-auto space-y-6 sm:space-y-8 text-sm sm:text-lg leading-relaxed text-slate-600">
                     <!-- 0. Fixed Parameters -->
-                    <section class="bg-slate-50 p-5 rounded-2xl border border-slate-200">
-                        <h3 class="font-bold text-slate-900 mb-4 flex items-center text-xl">
+                    <section class="bg-slate-50 p-4 sm:p-5 rounded-2xl border border-slate-200">
+                        <h3 class="font-bold text-slate-900 mb-3 sm:mb-4 flex items-center text-base sm:text-xl">
                             <i class="fa-solid fa-lock text-indigo-600 mr-2"></i>
-                            고정 수익률 및 세율 가정
+                            {{ $t('methodology.fixed_params_title') }}
                         </h3>
                         
-                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
                             <div class="md:col-span-2">
-                                <div class="flex justify-between items-center mb-3">
-                                    <label class="text-base font-bold text-slate-700 flex items-center">
+                                <div class="flex justify-between items-center mb-2 sm:mb-3">
+                                    <label class="text-sm sm:text-base font-bold text-slate-700 flex items-center">
                                         <i class="fa-solid fa-calendar-alt text-indigo-500 mr-1.5"></i>
-                                        1월~12월 월별 역사적 평균 수익률
+                                        {{ $t('methodology.annual_return') }}
                                     </label>
-                                    <span class="text-sm font-bold text-indigo-600 bg-indigo-100/80 px-2.5 py-1 rounded-md">
-                                        연 복리 환산: {{ calculatedAnnualReturn.toFixed(2) }}%
+                                    <span class="text-[10px] sm:text-sm font-bold text-indigo-600 bg-indigo-100/80 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md">
+                                        {{ $t('methodology.annual_return') }}: {{ calculatedAnnualReturn.toFixed(2) }}%
                                     </span>
                                 </div>
-                                <div class="grid grid-cols-4 sm:grid-cols-6 gap-2">
-                                    <div v-for="(mRate, idx) in fixedMonthlyRates" :key="idx" class="bg-white p-2 rounded-lg border border-slate-200 text-center">
-                                        <span class="block text-xs font-semibold text-slate-400 mb-0.5">{{ idx + 1 }}월</span>
-                                        <span :class="mRate < 0 ? 'text-red-600' : 'text-slate-800'" class="font-bold text-base">
+                                <div class="grid grid-cols-4 sm:grid-cols-6 gap-1.5 sm:gap-2">
+                                    <div v-for="(mRate, idx) in fixedMonthlyRates" :key="idx" class="bg-white p-1.5 sm:p-2 rounded-lg border border-slate-200 text-center">
+                                        <span class="block text-[9px] sm:text-xs font-semibold text-slate-400 mb-0.5">{{ idx + 1 }}{{ $t('common.month') }}</span>
+                                        <span :class="mRate < 0 ? 'text-red-600' : 'text-slate-800'" class="font-bold text-xs sm:text-base">
                                             {{ mRate > 0 ? '+' + mRate : mRate }}%
                                         </span>
                                     </div>
                                 </div>
                             </div>
                             
-                            <div class="space-y-3">
-                                <label class="text-base font-bold text-slate-700 flex items-center mb-1">
+                            <div class="space-y-2 sm:space-y-3">
+                                <label class="text-sm sm:text-base font-bold text-slate-700 flex items-center mb-1">
                                     <i class="fa-solid fa-percent text-indigo-500 mr-1.5"></i>
-                                    주요 세율 및 배당 설정
+                                    {{ $t('methodology.tax_dividend_title') }}
                                 </label>
-                                <div class="bg-white p-3 rounded-xl border border-slate-200 flex justify-between items-center">
-                                    <span class="text-sm font-semibold text-slate-500">연간 배당수익률</span>
-                                    <span class="font-bold text-slate-800">1.5%</span>
+                                <div class="bg-white p-2 sm:p-3 rounded-xl border border-slate-200 flex justify-between items-center">
+                                    <span class="text-xs sm:text-sm font-semibold text-slate-500">{{ $t('methodology.dividend_yield') }}</span>
+                                    <span class="font-bold text-slate-800 text-sm sm:text-base">1.5%</span>
                                 </div>
-                                <div class="bg-white p-3 rounded-xl border border-slate-200 flex justify-between items-center">
-                                    <span class="text-sm font-semibold text-slate-500">배당소득세율</span>
-                                    <span class="font-bold text-slate-800">15.4%</span>
+                                <div class="bg-white p-2 sm:p-3 rounded-xl border border-slate-200 flex justify-between items-center">
+                                    <span class="text-xs sm:text-sm font-semibold text-slate-500">{{ $t('methodology.dividend_tax') }}</span>
+                                    <span class="font-bold text-slate-800 text-sm sm:text-base">15.4%</span>
                                 </div>
-                                <div class="bg-white p-3 rounded-xl border border-slate-200 flex justify-between items-center">
-                                    <span class="text-sm font-semibold text-slate-500">양도소득세율</span>
-                                    <span class="font-bold text-slate-800">22.0%</span>
+                                <div class="bg-white p-2 sm:p-3 rounded-xl border border-slate-200 flex justify-between items-center">
+                                    <span class="text-xs sm:text-sm font-semibold text-slate-500">{{ $t('methodology.capital_gains_tax') }}</span>
+                                    <span class="font-bold text-slate-800 text-sm sm:text-base">22.0%</span>
                                 </div>
                             </div>
                         </div>
@@ -439,21 +464,21 @@
                     <section>
                         <h3 class="font-bold text-slate-900 mb-2 flex items-center">
                             <span class="w-6 h-6 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center text-[11px] mr-2">1</span>
-                            시장 수익률 가정 (S&P 500)
+                            {{ $t('methodology.market_return_title') }}
                         </h3>
-                        <p>S&P 500의 역사적 월별 평균 수익률 데이터를 기반으로 합니다. 매달 자산 가치에 해당 월의 평균 성장률을 곱하여 복리로 계산합니다. (연 복리 환산 약 10% 수준)</p>
+                        <p>{{ $t('methodology.market_return_desc') }}</p>
                     </section>
 
                     <!-- 2. Dividend -->
                     <section>
                         <h3 class="font-bold text-slate-900 mb-2 flex items-center">
                             <span class="w-6 h-6 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center text-[11px] mr-2">2</span>
-                            배당금 및 재투자 (Quarterly DRIP)
+                            {{ $t('methodology.dividend_title') }}
                         </h3>
                         <ul class="list-disc ml-5 space-y-1">
-                            <li><strong>연 배당수익률:</strong> 연 1.5%를 가정합니다.</li>
-                            <li><strong>지급 주기:</strong> 실제 ETF(SPY 등)와 유사하게 분기별(3, 6, 9, 12월)로 지급됩니다.</li>
-                            <li><strong>재투자:</strong> 지급된 배당금에서 <strong>배당소득세(15.4%)</strong>를 원천징수한 세후 금액을 즉시 자산에 합산하여 복리 효과를 극대화합니다.</li>
+                            <li><strong>{{ $t('methodology.dividend_yield') }}:</strong> {{ $t('methodology.dividend_desc_1') }}</li>
+                            <li><strong>{{ $t('methodology.dividend_cycle') }}:</strong> {{ $t('methodology.dividend_desc_2') }}</li>
+                            <li><strong>{{ $t('methodology.reinvestment') }}:</strong> {{ $t('methodology.dividend_desc_3') }}</li>
                         </ul>
                     </section>
 
@@ -461,12 +486,12 @@
                     <section>
                         <h3 class="font-bold text-slate-900 mb-2 flex items-center">
                             <span class="w-6 h-6 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center text-[11px] mr-2">3</span>
-                            세금 계산 (양도소득세)
+                            {{ $t('methodology.tax_title') }}
                         </h3>
-                        <p>은퇴 시점에 전액 매도한다고 가정할 때의 세금을 계산합니다.</p>
+                        <p>{{ $t('methodology.tax_desc_1') }}</p>
                         <ul class="list-disc ml-5 mt-1 space-y-1">
-                            <li><strong>공식:</strong> (최종 자산 - 총 납입원금 - 연 250만원 기본공제) × 22%</li>
-                            <li>실제 세법상으로는 매년 확정신고가 필요하나, 시뮬레이션 편의상 최종 시점의 일괄 정산 방식을 차용합니다.</li>
+                            <li><strong>{{ $t('methodology.formula') }}:</strong> {{ $t('methodology.tax_desc_2') }}</li>
+                            <li>{{ $t('methodology.tax_desc_3') }}</li>
                         </ul>
                     </section>
 
@@ -474,12 +499,12 @@
                     <section>
                         <h3 class="font-bold text-slate-900 mb-2 flex items-center">
                             <span class="w-6 h-6 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center text-[11px] mr-2">4</span>
-                            물가 반영 및 실질 가치
+                            {{ $t('methodology.inflation_title') }}
                         </h3>
                         <ul class="list-disc ml-5 space-y-1">
-                            <li><strong>물가 상승률:</strong> 연 평균 2.5%를 가정합니다.</li>
-                            <li><strong>국밥 가격:</strong> 현재 1만원인 국밥이 미래 은퇴 시점에 얼마가 될지 복리로 계산하여 체감 물가를 보여줍니다.</li>
-                            <li><strong>현재 가치 환산:</strong> 미래의 거액이 오늘날의 돈으로는 어느 정도의 구매력을 가질지(실질 가치)를 계산하여 보여줍니다.</li>
+                            <li><strong>{{ $t('methodology.inflation_rate') }}:</strong> {{ $t('methodology.inflation_desc_1') }}</li>
+                            <li><strong>{{ $t('metrics.gukbap_price') }}:</strong> {{ $t('methodology.inflation_desc_2') }}</li>
+                            <li><strong>{{ $t('metrics.real_value') }}:</strong> {{ $t('methodology.inflation_desc_3') }}</li>
                         </ul>
                     </section>
                 </div>
@@ -487,7 +512,7 @@
                 <!-- Modal Footer -->
                 <div class="px-6 py-4 border-t border-slate-100 bg-slate-50 text-right">
                     <button @click="showMethodology = false" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold transition shadow-lg shadow-indigo-500/20">
-                        확인했습니다
+                        {{ $t('methodology.confirm') }}
                     </button>
                 </div>
             </div>
@@ -503,8 +528,12 @@
             annualDividendYield: 1.5, // %
             dividendTaxRate: 15.4, // %
             capitalGainsTaxRate: 22.0, // %
-            inflationRate: 2.5, // % (연 평균 물가 상승률)
-            currentGukbapPrice: 10000 // 현재 기준 국밥 1그릇 가격 (원)
+            inflationRate: 2.5, // % (한국 연 평균 물가 상승률)
+            taiwanInflationRate: 1.9, // % (대만 연 평균 물가 상승률)
+            currentGukbapPrice: 10000, // 현재 기준 국밥 1그릇 가격 (원)
+            currentBentoPrice: 145, // 현재 기준 대만 도시락 1그릇 가격 (TWD)
+            capitalGainsTaxDeduction: 2500000, // 한국 양도소득세 기본공제 (원)
+            taiwanCapitalGainsTaxDeduction: 0 // 대만은 시뮬레이션상 기본공제 0으로 가정 (또는 필요시 조정)
         };
 
         const defaultData = {
@@ -517,9 +546,227 @@
         };
 
         const { createApp, ref, computed, watch, onMounted, nextTick } = Vue;
+        const { createI18n } = VueI18n;
+
+        const messages = {
+            ko: {
+                common: {
+                    won: '원',
+                    eok: '억 ',
+                    man: '만',
+                    year: '년',
+                    month: '월',
+                    age: '세',
+                    gukbap_unit: '그릇',
+                    unit_val: 10000,
+                    unit_label: '만원',
+                    per: '당',
+                    approx: '약',
+                    locale: 'ko-KR'
+                },
+                header: {
+                    title: 'S&P 500 적립식 투자 시뮬레이터',
+                    subtitle: '장기 복리 성장 및 은퇴 자산 시뮬레이션',
+                    methodology: '계산 근거',
+                    reset: '입력값 초기화',
+                    download_csv: 'CSV 다운로드'
+                },
+                config: {
+                    title: '기본 정보 설정',
+                    birth: '생년월일',
+                    start: '투자 시작 연월',
+                    initial_investment: '초기 투자금',
+                    monthly_deposit: '기본 월 적립금',
+                    target_age: '은퇴/목표 나이'
+                },
+                metrics: {
+                    title: '은퇴 시점 지표',
+                    principal: '총 납입원금',
+                    pretax_asset: '세전 평가금액',
+                    net_receipt: '최종 세후 실수령액',
+                    gukbap_price: '은퇴 시 예상 국밥 가격',
+                    real_value: '현재 물가 기준 실질 가치',
+                    annual_dividend: '현재 자산 기준 연간 예상 세후 배당금',
+                    per_year: '/연',
+                    target_label: '은퇴목표'
+                },
+                timeline: {
+                    title: '적립금 변경 타임라인',
+                    add_rule: '시점별 규칙 추가',
+                    desc: '특정 시점(연월)부터 적용할 월 적립금을 변경할 수 있습니다.',
+                    empty: '등록된 적립금 변경 규칙이 없습니다.<br>기본 월 적립금이 계속 유지됩니다.',
+                    start_date: '적용 시작 연월',
+                    amount: '변경 월 적립금'
+                },
+                chart: {
+                    title: '자산 성장 추이 차트',
+                    subtitle: '나이에 따른 총 납입 원금, 세전 자산가치 및 실수령액 변화',
+                    legend_principal: '원금',
+                    legend_pretax: '세전 평가액',
+                    legend_net: '세후 실수령액'
+                },
+                table: {
+                    title: '시뮬레이션 상세 데이터',
+                    subtitle: '시작 시점부터 99세까지의 상세 자산 흐름입니다.',
+                    yearly_summary: '연도별 요약',
+                    monthly_detail: '월별 상세 전체',
+                    search_placeholder: '연도 또는 나이 검색...',
+                    age_col: '나이',
+                    year_month_col: '연도 / 월',
+                    monthly_deposit_col: '월 적립금',
+                    principal_col: '누적 원금',
+                    pretax_asset_col: '세전 총 평가금액',
+                    change_col: '자산 변동',
+                    dividend_col: '지급 배당금',
+                    tax_col: '예상 양도소득세',
+                    net_receipt_col: '최종 세후 실수령액',
+                    yearly_dividend_col: '연간 수령 세후 배당금',
+                    no_data: '검색 조건에 일치하는 데이터가 없습니다.'
+                },
+                methodology: {
+                    title: '시뮬레이션 상세 계산 근거 및 파라미터',
+                    fixed_params_title: '고정 수익률 및 세율 가정',
+                    annual_return: '연 복리 환산',
+                    tax_dividend_title: '주요 세율 및 배당 설정',
+                    dividend_yield: '연간 배당수익률',
+                    dividend_tax: '배당소득세율',
+                    capital_gains_tax: '양도소득세율',
+                    market_return_title: '시장 수익률 가정 (S&P 500)',
+                    market_return_desc: 'S&P 500의 역사적 월별 평균 수익률 데이터를 기반으로 합니다. 매달 자산 가치에 해당 월의 평균 성장률을 곱하여 복리로 계산합니다. (연 복리 환산 약 10% 수준)',
+                    dividend_title: '배당금 및 재투자 (Quarterly DRIP)',
+                    dividend_desc_1: '연 1.5%를 가정합니다.',
+                    dividend_desc_2: '실제 ETF(SPY 등)와 유사하게 분기별(3, 6, 9, 12월)로 지급됩니다.',
+                    dividend_desc_3: '지급된 배당금에서 배당소득세(15.4%)를 원천징수한 세후 금액을 즉시 자산에 합산하여 복리 효과를 극대화합니다.',
+                    tax_title: '세금 계산 (양도소득세)',
+                    tax_desc_1: '은퇴 시점에 전액 매도한다고 가정할 때의 세금을 계산합니다.',
+                    tax_desc_2: '(최종 자산 - 총 납입원금 - 연 250만원 기본공제) × 22%',
+                    tax_desc_3: '실제 세법상으로는 매년 확정신고가 필요하나, 시뮬레이션 편의상 최종 시점의 일괄 정산 방식을 차용합니다.',
+                    inflation_title: '물가 반영 및 실질 가치',
+                    inflation_desc_1: '매년 평균 물가 상승률을 2.5%로 가정합니다.',
+                    inflation_desc_2: '현재 10,000원인 국밥 가격이 미래 은퇴 시점에 얼마가 될지 복리로 계산하여 체감 물가를 보여줍니다.',
+                    inflation_desc_3: '미래의 거액이 오늘날의 돈으로는 어느 정도의 구매력을 가질지(실질 가치)를 계산하여 보여줍니다.',
+                    confirm: '확인했습니다',
+                    dividend_cycle: '배당 주기',
+                    reinvestment: '재투자',
+                    inflation_rate: '물가 상승률',
+                    formula: '공식'
+                }
+            },
+            'zh-TW': {
+                common: {
+                    won: '元',
+                    eok: '億 ',
+                    man: '萬',
+                    year: '年',
+                    month: '月',
+                    age: '歲',
+                    gukbap_unit: '盒',
+                    unit_val: 1,
+                    unit_label: '元',
+                    per: '每',
+                    approx: '約',
+                    locale: 'zh-TW'
+                },
+                header: {
+                    title: 'S&P 500 定期定額投資模擬器',
+                    subtitle: '長期複利增長與退休資產模擬',
+                    methodology: '計算依據',
+                    reset: '重置輸入值',
+                    download_csv: '下載 CSV'
+                },
+                config: {
+                    title: '基本資訊設定',
+                    birth: '出生年月',
+                    start: '開始投資年月',
+                    initial_investment: '初始投資額',
+                    monthly_deposit: '基本每月投入額',
+                    target_age: '退休/目標年齡'
+                },
+                metrics: {
+                    title: '退休時點指標',
+                    principal: '累計投入本金',
+                    pretax_asset: '稅前評估金額',
+                    net_receipt: '最終稅後實收金額',
+                    gukbap_price: '退休時預估便當價格',
+                    real_value: '以目前物價為基準的實質價值',
+                    annual_dividend: '以目前資產為基準的預計年稅後股息',
+                    per_year: '/年',
+                    target_label: '退休目標'
+                },
+                timeline: {
+                    title: '投入金額變更時間軸',
+                    add_rule: '新增時點規則',
+                    desc: '您可以變更從特定時點（年月）開始適用的每月投入額。',
+                    empty: '尚未註冊投入額變更規則。<br>將持續維持基本每月投入額。',
+                    start_date: '適用開始年月',
+                    amount: '變更每月投入額'
+                },
+                chart: {
+                    title: '資產成長趨勢圖',
+                    subtitle: '隨著年齡增長的累計投入本金、稅前資產價值及實收金額變化',
+                    legend_principal: '本金',
+                    legend_pretax: '稅前評估額',
+                    legend_net: '稅後實收額'
+                },
+                table: {
+                    title: '模擬詳細數據',
+                    subtitle: '從開始時點到 99 歲的詳細資產流向。',
+                    yearly_summary: '年度摘要',
+                    monthly_detail: '每月詳細全體',
+                    search_placeholder: '搜尋年度或年齡...',
+                    age_col: '年齡',
+                    year_month_col: '年度 / 月',
+                    monthly_deposit_col: '每月投入額',
+                    principal_col: '累計本金',
+                    pretax_asset_col: '稅前總評估額',
+                    change_col: '資產變動',
+                    dividend_col: '發放股息',
+                    tax_col: '預計資本利得稅',
+                    net_receipt_col: '最終稅後實收額',
+                    yearly_dividend_col: '年度實收稅後股息',
+                    no_data: '沒有符合搜尋條件的數據。'
+                },
+                methodology: {
+                    title: '模擬詳細計算依據與參數',
+                    fixed_params_title: '固定收益率與稅率假設',
+                    annual_return: '年化複利換算',
+                    tax_dividend_title: '主要稅率與股息設定',
+                    dividend_yield: '年化股息收益率',
+                    dividend_tax: '股息所得稅率',
+                    capital_gains_tax: '資本利得稅率',
+                    market_return_title: '市場收益率假設 (S&P 500)',
+                    market_return_desc: '基於 S&P 500 的歷史每月平均收益率數據。每個月的資產價值乘以該月的平均成長率進行複利計算。（年化複利換算約為 10% 水準）',
+                    dividend_title: '股息與再投資 (Quarterly DRIP)',
+                    dividend_desc_1: '假設年化 1.5%。',
+                    dividend_desc_2: '與實際 ETF（如 SPY）類似，每季（3、6、9、12月）發放。',
+                    dividend_desc_3: '從發放的股息中扣除股息所得稅 (15.4%) 後的稅後金額立即計入資產，使複利效果最大化。',
+                    tax_title: '稅金計算 (資本利得稅)',
+                    tax_desc_1: '假設在退休時點全額賣出時的稅金計算。',
+                    tax_desc_2: '（最終資產 - 累計投入本金 - 每年基本扣除額）× 22%',
+                    tax_desc_3: '雖然實際稅法上需要每年進行申報，但為了模擬方便，採用最終時點一次性結算的方式。',
+                    inflation_title: '物價反映與實質價值',
+                    inflation_desc_1: '假設年平均物價上漲率為 1.9%。',
+                    inflation_desc_2: '目前 145 元的便當在未來退休時點會變成多少，透過複利計算展現體感物價。',
+                    inflation_desc_3: '計算未來的巨款以今天的貨幣價值衡量時具有多少購買力（實質價值）。',
+                    confirm: '已確認',
+                    dividend_cycle: '股息週期',
+                    reinvestment: '再投資',
+                    inflation_rate: '物價上漲率',
+                    formula: '公式'
+                }
+            }
+        };
+
+        const i18n = createI18n({
+            legacy: false,
+            locale: 'ko',
+            fallbackLocale: 'ko',
+            messages,
+        });
 
         createApp({
             setup() {
+                const { t, locale } = VueI18n.useI18n();
                 // Main Configuration State
                 const config = ref(loadConfig());
                 const showMethodology = ref(false);
@@ -529,14 +776,33 @@
 
                 const fixedMonthlyRates = FIXED_RATES.monthlyRates;
 
-                // Computed properties for UI in "만원" units
+                const changeLanguage = (lang) => {
+                    locale.value = lang;
+                };
+
+                // Current investment unit based on locale
+                const investmentUnit = computed(() => {
+                    return locale.value === 'zh-TW' ? 1 : 10000;
+                });
+
+                const minInitialInvestment = computed(() => {
+                    return locale.value === 'zh-TW' ? 1 : 0;
+                });
+
+                // Computed properties for UI in locale-specific units
                 const initialInvestmentMan = computed({
-                    get: () => Math.round(config.value.initialInvestment / 10000),
-                    set: (val) => { config.value.initialInvestment = (val || 0) * 10000; }
+                    get: () => Math.round(config.value.initialInvestment / investmentUnit.value),
+                    set: (val) => { 
+                        const num = Number(val) || 0;
+                        config.value.initialInvestment = num * investmentUnit.value; 
+                    }
                 });
                 const baseMonthlyDepositMan = computed({
-                    get: () => Math.round(config.value.baseMonthlyDeposit / 10000),
-                    set: (val) => { config.value.baseMonthlyDeposit = (val || 0) * 10000; }
+                    get: () => Math.round(config.value.baseMonthlyDeposit / investmentUnit.value),
+                    set: (val) => { 
+                        const num = Number(val) || 0;
+                        config.value.baseMonthlyDeposit = num * investmentUnit.value; 
+                    }
                 });
 
                 // Load config from LocalStorage
@@ -574,7 +840,7 @@
 
                 // Reset to defaults
                 function resetToDefaults() {
-                    if (confirm('모든 입력값과 타임라인 설정을 초기화하시겠습니까?')) {
+                    if (confirm(t('header.reset') + '?')) {
                         config.value = JSON.parse(JSON.stringify(defaultData));
                         localStorage.removeItem(STORAGE_KEY);
                     }
@@ -607,29 +873,32 @@
 
                 // Formatters
                 function formatWon(val) {
-                    if (val === undefined || val === null || isNaN(val)) return '0원';
-                    return Math.round(val).toLocaleString('ko-KR') + '원';
+                    const localeTag = locale.value === 'zh-TW' ? 'zh-TW' : 'ko-KR';
+                    if (val === undefined || val === null || isNaN(val)) return '0' + t('common.won');
+                    return Math.round(val).toLocaleString(localeTag) + t('common.won');
                 }
 
-                function formatKoreanWon(val) {
-                    if (val === undefined || val === null || isNaN(val)) return '0원';
+                function formatCurrencyWithUnits(val) {
+                    const localeTag = locale.value === 'zh-TW' ? 'zh-TW' : 'ko-KR';
+                    if (val === undefined || val === null || isNaN(val)) return '0' + t('common.won');
                     const num = Math.round(val);
-                    if (num === 0) return '0원';
+                    if (num === 0) return '0' + t('common.won');
                     
                     const absNum = Math.abs(num);
                     const eok = Math.floor(absNum / 100000000);
                     const man = Math.floor((absNum % 100000000) / 10000);
+                    const remainder = absNum % 10000;
                     
                     let result = '';
-                    if (eok > 0) result += `${eok.toLocaleString('ko-KR')}억 `;
-                    if (man > 0) result += `${man.toLocaleString('ko-KR')}만`;
+                    if (eok > 0) result += `${eok.toLocaleString(localeTag)}${t('common.eok')}`;
+                    if (man > 0) result += `${man.toLocaleString(localeTag)}${t('common.man')} `;
                     
-                    if (result === '') {
-                        result = absNum.toLocaleString('ko-KR');
+                    if (remainder > 0 || result === '') {
+                        result += remainder.toLocaleString(localeTag);
                     }
                     
                     const sign = num < 0 ? '-' : '';
-                    return sign + result + '원';
+                    return sign + result.trim() + t('common.won');
                 }
 
                 // Month-by-month Simulation Calculation Engine
@@ -648,6 +917,7 @@
                     const results = [];
                     let currentAsset = 0;
                     let cumPrincipal = 0;
+                    let cumDivTax = 0; // 누적 배당소득세
 
                     // Timeline rules sorted by date
                     const rules = sortedTimeline.value;
@@ -679,13 +949,16 @@
 
                         monthCount++;
                         
+                        // 첫 달은 초기 투자금만 반영하고, 정기 적립금은 0으로 처리
+                        const actualDeposit = monthCount === 1 ? 0 : currentMonthlyDeposit;
+
                         // Principal addition
                         if (monthCount === 1) {
-                            currentAsset = (config.value.initialInvestment || 0) + (currentMonthlyDeposit || 0);
-                            cumPrincipal = (config.value.initialInvestment || 0) + (currentMonthlyDeposit || 0);
+                            currentAsset = (config.value.initialInvestment || 0);
+                            cumPrincipal = (config.value.initialInvestment || 0);
                         } else {
-                            currentAsset += (currentMonthlyDeposit || 0);
-                            cumPrincipal += (currentMonthlyDeposit || 0);
+                            currentAsset += (actualDeposit || 0);
+                            cumPrincipal += (actualDeposit || 0);
                         }
 
                         // Growth for current month
@@ -700,7 +973,9 @@
                         
                         if (isDividendMonth) {
                             preTaxDiv = currentAsset * qDiv;
-                            postTaxDiv = preTaxDiv * (1 - divTax);
+                            const currentDivTax = preTaxDiv * divTax;
+                            postTaxDiv = preTaxDiv - currentDivTax;
+                            cumDivTax += currentDivTax;
                         }
 
                         // End of month asset with dividend reinvested
@@ -710,9 +985,13 @@
 
                         // Capital gains tax calculation if liquidated now
                         const capitalGain = Math.max(0, currentAsset - cumPrincipal);
-                        const taxableBase = Math.max(0, capitalGain - 2500000); // 2.5 million KRW deduction
-                        const capitalGainsTax = taxableBase * capTaxRate;
-                        const netReceipt = currentAsset - capitalGainsTax;
+                        const deduction = locale.value === 'zh-TW' ? FIXED_RATES.taiwanCapitalGainsTaxDeduction : FIXED_RATES.capitalGainsTaxDeduction;
+                        const taxableBase = Math.max(0, capitalGain - deduction);
+                        const capitalGainsTaxOnly = taxableBase * capTaxRate;
+                        
+                        // 합산 세금 (양도소득세 + 누적 배당소득세)
+                        const totalTax = capitalGainsTaxOnly + cumDivTax;
+                        const netReceipt = currentAsset - capitalGainsTaxOnly;
 
                         // Expected annual dividend for display
                         const annualDivPostTax = currentAsset * annualDiv * (1 - divTax);
@@ -723,13 +1002,13 @@
                             month: simM,
                             yearMonth: `${simY}-${String(simM).padStart(2, '0')}`,
                             age: ageYears,
-                            monthlyDeposit: currentMonthlyDeposit,
+                            monthlyDeposit: actualDeposit,
                             principal: cumPrincipal,
                             preTaxAsset: currentAsset,
                             monthlyChange: monthlyChange,
                             preTaxDiv,
                             postTaxDiv,
-                            capitalGainsTax,
+                            capitalGainsTax: totalTax, // 합산된 세금 표시
                             netReceipt,
                             annualDividendPostTax: annualDivPostTax
                         });
@@ -767,13 +1046,17 @@
                         const [birthY] = config.value.birthYearMonth.split('-').map(Number);
                         const currentAge = new Date().getFullYear() - birthY;
                         const yearsToRetire = Math.max(1, config.value.targetAge - currentAge);
-                        const inflationFactor = Math.pow(1 + FIXED_RATES.inflationRate / 100, yearsToRetire);
                         
-                        metrics.expectedGukbapPrice = Math.round((FIXED_RATES.currentGukbapPrice * inflationFactor) / 100) * 100;
+                        const currentInflation = locale.value === 'zh-TW' ? FIXED_RATES.taiwanInflationRate : FIXED_RATES.inflationRate;
+                        const currentPrice = locale.value === 'zh-TW' ? FIXED_RATES.currentBentoPrice : FIXED_RATES.currentGukbapPrice;
+                        
+                        const inflationFactor = Math.pow(1 + currentInflation / 100, yearsToRetire);
+                        
+                        metrics.expectedGukbapPrice = Math.round((currentPrice * inflationFactor) / (locale.value === 'zh-TW' ? 1 : 100)) * (locale.value === 'zh-TW' ? 1 : 100);
                         metrics.totalGukbapBowls = Math.floor(metrics.netReceipt / metrics.expectedGukbapPrice);
                         metrics.presentValue = Math.round(metrics.netReceipt / inflationFactor);
                     } else {
-                        metrics.expectedGukbapPrice = FIXED_RATES.currentGukbapPrice;
+                        metrics.expectedGukbapPrice = locale.value === 'zh-TW' ? FIXED_RATES.currentBentoPrice : FIXED_RATES.currentGukbapPrice;
                         metrics.totalGukbapBowls = Math.floor(metrics.netReceipt / metrics.expectedGukbapPrice);
                         metrics.presentValue = metrics.netReceipt;
                     }
@@ -845,7 +1128,7 @@
                         return Array.from(yearMap.values()).map(y => ({
                             id: y.year,
                             age: y.age,
-                            yearMonth: `${y.year}년`,
+                            yearMonth: `${y.year}${t('common.year')}`,
                             monthlyDeposit: y.monthlyDeposit,
                             principal: y.principal,
                             preTaxAsset: y.preTaxAsset,
@@ -894,7 +1177,7 @@
                             }
                         });
 
-                        const labels = yearlyPoints.map(p => `${p.age}세 (${p.year})`);
+                        const labels = yearlyPoints.map(p => `${p.age}${t('common.age')} (${p.year})`);
                         const principalData = yearlyPoints.map(p => Math.round(p.principal));
                         const preTaxData = yearlyPoints.map(p => Math.round(p.preTaxAsset));
                         const netReceiptData = yearlyPoints.map(p => Math.round(p.netReceipt));
@@ -909,7 +1192,7 @@
                                 labels: labels,
                                 datasets: [
                                     {
-                                        label: '총 투자원금',
+                                        label: t('chart.legend_principal'),
                                         data: principalData,
                                         borderColor: '#94a3b8',
                                         backgroundColor: 'rgba(148, 163, 184, 0.1)',
@@ -919,7 +1202,7 @@
                                         fill: false
                                     },
                                     {
-                                        label: '세전 총 평가금액',
+                                        label: t('chart.legend_pretax'),
                                         data: preTaxData,
                                         borderColor: '#6366f1',
                                         backgroundColor: 'rgba(99, 102, 241, 0.1)',
@@ -929,7 +1212,7 @@
                                         fill: false
                                     },
                                     {
-                                        label: '최종 세후 실수령액',
+                                        label: t('chart.legend_net'),
                                         data: netReceiptData,
                                         borderColor: '#10b981',
                                         backgroundColor: 'rgba(16, 185, 129, 0.15)',
@@ -962,7 +1245,7 @@
                                                 let label = context.dataset.label || '';
                                                 if (label) label += ': ';
                                                 if (context.parsed.y !== null) {
-                                                    label += formatKoreanWon(context.parsed.y);
+                                                    label += formatCurrencyWithUnits(context.parsed.y);
                                                 }
                                                 return label;
                                             }
@@ -982,10 +1265,14 @@
                                         ticks: {
                                             font: { size: 12 },
                                             callback: function(value) {
+                                                const localeTag = locale.value === 'zh-TW' ? 'zh-TW' : 'ko-KR';
                                                 if (value >= 100000000) {
-                                                    return (value / 100000000).toFixed(1) + '억원';
+                                                    return (value / 100000000).toFixed(1) + t('common.eok') + t('common.won');
                                                 }
-                                                return (value / 10000).toLocaleString() + '만원';
+                                                if (value >= 10000) {
+                                                    return (value / 10000).toLocaleString(localeTag) + t('common.man') + t('common.won');
+                                                }
+                                                return value.toLocaleString(localeTag) + t('common.won');
                                             }
                                         }
                                     }
@@ -999,33 +1286,31 @@
                 function exportCSV() {
                     const data = processedTableData.value;
                     if (data.length === 0) {
-                        alert('내보낼 데이터가 없습니다.');
+                        alert(t('table.no_data'));
                         return;
                     }
 
                     const headers = [
-                        '나이',
-                        '연도/월',
-                        '당해 월 적립금(원)',
-                        '누적 원금(원)',
-                        '세전 총 평가금액(원)',
-                        '자산 변동액(원)',
-                        '연간 배당금 세전(원)',
-                        '연간 배당금 세후(원)',
-                        '예상 양도소득세(원)',
-                        '최종 세후 실수령액(원)',
-                        '연간 예상 세후 배당금(원)'
+                        t('table.age_col'),
+                        t('table.year_month_col'),
+                        t('table.monthly_deposit_col') + '(' + t('common.won') + ')',
+                        t('table.principal_col') + '(' + t('common.won') + ')',
+                        t('table.pretax_asset_col') + '(' + t('common.won') + ')',
+                        t('table.change_col') + '(' + t('common.won') + ')',
+                        t('table.dividend_col') + '(' + t('common.won') + ')',
+                        t('table.tax_col') + '(' + t('common.won') + ')',
+                        t('table.net_receipt_col') + '(' + t('common.won') + ')',
+                        t('table.yearly_dividend_col') + '(' + t('common.won') + ')'
                     ];
 
                     const rows = data.map(d => [
-                        `${d.age}세`,
+                        `${d.age}${t('common.age')}`,
                         d.yearMonth,
                         Math.round(d.monthlyDeposit),
                         Math.round(d.principal),
                         Math.round(d.preTaxAsset),
                         Math.round(d.monthlyChange),
                         Math.round(d.annualDivPreTax),
-                        Math.round(d.annualDivPostTax),
                         Math.round(d.capitalGainsTax),
                         Math.round(d.netReceipt),
                         Math.round(d.annualDividendPostTax)
@@ -1042,11 +1327,21 @@
                     document.body.removeChild(link);
                 }
 
+                // Watch for language changes to update chart
+                watch(locale, () => {
+                    updateChart();
+                });
+
                 onMounted(() => {
                     updateChart();
                 });
 
                 return {
+                    t,
+                    locale,
+                    changeLanguage,
+                    investmentUnit,
+                    minInitialInvestment,
                     config,
                     showMethodology,
                     viewMode,
@@ -1060,13 +1355,13 @@
                     removeTimelineRule,
                     resetToDefaults,
                     formatWon,
-                    formatKoreanWon,
+                    formatCurrencyWithUnits,
                     targetAgeMetrics,
                     filteredTableData,
                     exportCSV
                 };
             }
-        }).mount('#app');
+        }).use(i18n).mount('#app');
     </script>
 </body>
 </html>
